@@ -1958,8 +1958,9 @@ async function pdfMatches(){
 /* ---------- Controles internos (selección JDN 2027) ---------- */
 // Round robin per category, best of 5; win = 2 points, loss = 0. Each control is 25 % of the final grade
 // (control % = points ÷ points possible × 25). Final = 3 controls (75 %) + attendance (10 %) + physical prep (15 %).
-// Attendance: the 14 training days (Tuesdays and Thursdays from 13 Oct to 8 Dec, without the 3 control days)
-const JDN={key:'jdn2027',title:'Juegos Deportivos Nacionales 2027',attFrom:'2026-10-13',attTo:'2026-12-08',sessions:14,
+// Attendance: 13 training days (Tuesdays and Thursdays from 13 Oct to 8 Dec, without the 3 control days and the 1 Dec holiday)
+const JDN={key:'jdn2027',title:'Juegos Deportivos Nacionales 2027',attFrom:'2026-10-13',attTo:'2026-12-08',sessions:13,
+  noCount:['2026-12-01'],   // 1 Dec: national holiday. Roll is still taken, but it doesn't count toward the attendance grade
   controls:[{n:1,date:'2026-10-22'},{n:2,date:'2026-11-12'},{n:3,date:'2026-12-08'}],
   cats:[{key:'u15m',name:'Sub-15 masculino',
           // fixed order of rounds requested by the coach (surnames); [match, match, match, rests]
@@ -2047,7 +2048,7 @@ function ctlStandings(d,n){
   return L;
 }
 function ctlAttendance(p){
-  const ctlDays=new Set(JDN.controls.map(c=>c.date));   // control days are not training days
+  const ctlDays=new Set([...JDN.controls.map(c=>c.date),...(JDN.noCount||[])]);   // control days and holidays don't count
   const ss=[...A.sessions.values()].filter(s=>!s.cancelled&&s.date>=JDN.attFrom&&s.date<=JDN.attTo&&!ctlDays.has(s.date));
   const id=A.roster.find(a=>a.id===p.id)?p.id:null;if(!id)return null;
   const c={P:0,T:0,J:0,A:0};for(const s of ss){const m=s.marks?.[id];if(m in c)c[m]++}
@@ -2139,7 +2140,7 @@ function ctlEditor(m,a,b,name){
 }
 function ctlSummaryHtml(d){
   const R=ctlSummary(d);
-  return `<div class="pcard"><h3 class="atth3">Resultado final · ${esc(ctlCat().name)}</h3><p class="pct" style="margin:0 0 6px">Controles 75 % (25 % cada uno) + asistencia 10 % (${JDN.sessions} entrenamientos entre el ${esc(fmtDay(JDN.attFrom))} y el ${esc(fmtDay(JDN.attTo))}, sin contar los días de control) + preparación física 15 % (nota del entrenador de 0 a 100).</p>
+  return `<div class="pcard"><h3 class="atth3">Resultado final · ${esc(ctlCat().name)}</h3><p class="pct" style="margin:0 0 6px">Controles 75 % (25 % cada uno) + asistencia 10 % (${JDN.sessions} entrenamientos entre el ${esc(fmtDay(JDN.attFrom))} y el ${esc(fmtDay(JDN.attTo))}, sin contar los días de control ni el feriado del 1 de diciembre) + preparación física 15 % (nota del entrenador de 0 a 100).</p>
     <div class="tblwrap ptable"><table><thead><tr><th class="num">Pos.</th><th>Jugador</th>${JDN.controls.map(c=>`<th class="num">C${c.n}</th>`).join('')}<th class="num">Asistencia</th><th class="num">Prep. física</th><th class="num">Total</th></tr></thead><tbody>
     ${R.map(r=>`<tr><td class="num">${r.pos}${r.tied?' <span title="Empate sin resolver: valorar partido de desempate">*</span>':''}</td><td class="name">${esc(r.p.name)}${r.tieNote?` <small class="club" title="${esc(r.tieNote)}">(desempate)</small>`:''}</td>${r.cs.map(s=>`<td class="num">${s&&s.pj?f1(s.pct):'<span class="club">—</span>'}</td>`).join('')}
       <td class="num">${r.att?`${f1(r.att.pct)}`:'<span class="club" title="No está en la lista de asistencia del club">—</span>'}</td>
